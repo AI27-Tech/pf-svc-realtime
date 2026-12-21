@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 2026-12-21 12:00 — README al estado real de `pf-rt-d`
+
+**Para quién:** quien se incorpora al repo. El README decía «scaffold inicial» sin handler, pin de contrato y arch-test viejos, y no listaba la configuración.
+
+**Cambios:**
+- `README.md`: Estado (handler SSE montado, `Workers()` aún vacío, pins `tracer.21` y platform-go `v0.1.9`), `adapters/http/stream`, qué monta `Routes`, tabla de variables de entorno de `cmd/realtime`, `arch-test@v0.1.7` y resumen del CI.
+- `CHANGELOG.md`: esta entrada.
+
 ## 2026-11-04 16:40 — platform-go v0.1.9: un token sin rol ni audiencia se rechaza
 
 **Para quién:** quien llama a `realtime` con un token. Un token verificado que no trae claim `audiencia` ni `rol` ahora recibe 401 `no_autorizado`; antes se tomaba como audiencia Interno, que no se acota por tenant (DEC-129). Los tokens con `audiencia` explícita, con `rol` `cliente` o con cualquiera de los roles internos se comportan igual que antes.
