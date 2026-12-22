@@ -15,6 +15,7 @@ package stream
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 
 	rtclient "github.com/AI27-Tech/pf-pkg-contracts/packages/api-client-go/realtime"
@@ -72,6 +73,7 @@ func (h Handler) Abrir(w http.ResponseWriter, r *http.Request) {
 	sumidero := &sumideroSSE{w: w, flusher: flusher, rc: http.NewResponseController(w), plazo: plazo}
 	if err := sumidero.renovar(); err != nil {
 		if errors.Is(err, http.ErrNotSupported) {
+			slog.ErrorContext(r.Context(), "stream SSE rechazado: el ResponseWriter no soporta plazo de escritura", slog.String("componente", "stream"), slog.String("motivo", "sin_set_write_deadline"))
 			escribirError(w, platformerrors.NewRoto("realtime: el ResponseWriter no soporta plazo de escritura"))
 			return
 		}
