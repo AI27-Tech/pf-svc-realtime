@@ -14,6 +14,7 @@ package stream
 
 import (
 	"context"
+	"errors"
 	"net/http"
 
 	rtclient "github.com/AI27-Tech/pf-pkg-contracts/packages/api-client-go/realtime"
@@ -63,6 +64,20 @@ func (h Handler) Abrir(w http.ResponseWriter, r *http.Request) {
 
 	// Cabeceras SSE (contrato tracer.9): text/event-stream, sin caché, y
 	// X-Accel-Buffering: no para que el proxy de la DMZ no bufferice (ADR 32 §2).
+	// El WriteTimeout de server.New (30 s) es por petición y cortaría el stream;
+	// el sumidero renueva el plazo antes de cada escritura (DEC-186 #4). Si algún
+	// wrapper del ResponseWriter no lo soporta, fallar aquí y no degradar en
+	// silencio al corte de 30 s.
+	plazo := 3 * max(h.liveness.Timeout, h.liveness.Heartbeat)
+	sumidero := &sumideroSSE{w: w, flusher: flusher, rc: http.NewResponseController(w), plazo: plazo}
+	if err := sumidero.renovar(); err != nil {
+		if errors.Is(err, http.ErrNotSupported) {
+			escribirError(w, platformerrors.NewRoto("realtime: el ResponseWriter no soporta plazo de escritura"))
+			return
+		}
+		return // la conexión ya está rota: nada que responder
+	}
+
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("X-Accel-Buffering", "no")
@@ -72,7 +87,7 @@ func (h Handler) Abrir(w http.ResponseWriter, r *http.Request) {
 	// Línea nueva: stream_id opaco, época 0, seq 0 (ADR 28 §4). El id no lleva
 	// tenant/sujeto/canal en claro: es un UUID de transporte.
 	pos := stream.Posicion{StreamID: stream.StreamID(uuid.NewString()), Epoch: 0, Seq: 0}
-	sumidero := &sumideroSSE{w: w, flusher: flusher, pos: pos}
+	sumidero.pos = pos
 
 	// El canal de deltas no tiene productor en V1 (intake sin cuerpo, fuera de
 	// tracer.9): la línea late y se mantiene viva, pero no entrega deltas de
