@@ -20,8 +20,9 @@ go 1.27
 // mínima de realtime entró en contracts v0.1.0-tracer.9.
 require (
 	github.com/AI27-Tech/pf-pkg-contracts/packages/api-client-go v0.1.0-tracer.21
-	github.com/AI27-Tech/pf-pkg-platform-go v0.1.9
+	github.com/AI27-Tech/pf-pkg-platform-go v0.1.19
 	github.com/google/uuid v1.6.0
+	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.71.0
 )
 
 require (
@@ -36,7 +37,6 @@ require (
 	github.com/oapi-codegen/runtime v1.7.0 // indirect
 	github.com/redis/go-redis/v9 v9.22.0 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.1 // indirect
-	go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.71.0 // indirect
 	go.opentelemetry.io/otel v1.46.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp v1.46.0 // indirect
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace v1.46.0 // indirect
