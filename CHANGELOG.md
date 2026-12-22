@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## 2026-12-22 16:00 — platform-go v0.1.19: HTTPS opcional (DEC-186) y arch-test v0.1.19
+
+**Para quién:** quien despliega `realtime` detrás del ALB. Con `HTTPS_ENABLED=true` el proceso sirve HTTPS con certificado autofirmado en memoria (TLS 1.2 mínimo); sin la variable sigue en HTTP. Un valor distinto de vacío, `true` o `false` hace fallar el arranque.
+
+**Cambios:**
+- `go.mod`/`go.sum`: `pf-pkg-platform-go` v0.1.18 → v0.1.19. Sin cambio de código; `go mod tidy` no movió ningún otro módulo.
+- `.github/workflows/ci.yml`: el pin de `arch-test` pasa de `@v0.1.7` a `@v0.1.19`.
+- Health checks del ALB por HTTPS sin validar el certificado (es autofirmado): `curl -fsk https://<host>:<puerto>/ready`.
+
+**Verificación:** `gofmt`, `go vet ./...`, `go build ./...`, `go test -race ./...` y `arch-test@v0.1.19` en verde. Con el binario real de `cmd/realtime` (Redis local, JWKS falso, token RS256): con `HTTPS_ENABLED=true`, `/health` y `/ready` responden 200 y un stream SSE sigue vivo a los 40 s con 9 latidos, tanto por HTTP/2 (negociado por ALPN) como por HTTP/1.1. Sin la variable, todo por HTTP/1.1 (200, 8 latidos en 35 s) y HTTPS contra ese puerto falla el handshake.
+
 ## 2026-12-22 15:45 — SSE: plazo de escritura propio por conexión y platform-go v0.1.18
 
 **Para quién:** quien consume `GET /api/v1/stream`. Antes, todo stream se cortaba a los 30 s aunque hubiera latidos: `server.New` fija `WriteTimeout: 30s` y Go lo cuenta una sola vez por petición (DEC-186 #4). Ahora el stream dura mientras el cliente lea.
@@ -11,8 +22,6 @@
 - `go.mod`/`go.sum`: `pf-pkg-platform-go` v0.1.9 → v0.1.18. Compila sin cambios de código: realtime solo importa `bus`, `bus/memory`, `auth`, `config`, `errors`, `observability`, `redis`, `server` y `worker`, y la API que usa no cambió en el salto (reemisor movido a `bus` en v0.1.14, `Ready` de la difusión Redis en v0.1.18). El bus sigue en memoria. `otelhttp` pasa a dependencia directa porque lo usa la prueba. Pin de contratos sin cambio (`tracer.21`).
 
 **Verificación:** `gofmt`, `go vet ./...`, `go build ./...`, `go test -race ./...` y `arch-test` (v0.1.7 del CI y v0.1.18) en verde. Mutaciones: sin renovar el plazo fallan las tres pruebas nuevas; renovándolo solo al abrir falla la de supervivencia. Con el binario real de `cmd/realtime` (Redis local, JWKS falso, token RS256): sin el arreglo el stream se cerró a los 32 s; con el arreglo seguía abierto a los 45 s (11 latidos).
-
-**Pendiente:** subir a platform-go v0.1.19 (HTTPS opcional, DEC-186 #1) cuando exista el tag.
 
 ## 2026-11-04 16:40 — platform-go v0.1.9: un token sin rol ni audiencia se rechaza
 
