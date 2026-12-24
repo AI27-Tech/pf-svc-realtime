@@ -25,7 +25,14 @@ versionado de tipos de `mensajeria`, emergencia) espera una ola contractual
 futura.
 
 Versiones fijadas en `go.mod`: contratos `v0.1.0-tracer.21` y
-`pf-pkg-platform-go` `v0.1.9`. La superficie SSE usada es la de `tracer.9`.
+`pf-pkg-platform-go` `v0.1.19`. La superficie SSE usada es la de `tracer.9`.
+
+**Plazo de escritura del SSE.** `server.New` fija un `WriteTimeout` de 30 s por
+petición, que cortaba todo stream aunque hubiera latidos (DEC-186 #4). Por eso el
+sumidero renueva el plazo de escritura de la conexión antes de cada escritura
+(delta, latido, `stream.stale`) con `3 × max(timeout de liveness, latido)`
+(21 s con los defaults). Si el `ResponseWriter` no soporta el plazo, el handler
+responde 502 `roto` al abrir. Ver `adapters/http/stream/stream.go` y `sumidero.go`.
 
 ## Forma del módulo
 
@@ -61,8 +68,8 @@ Versiones fijadas en `go.mod`: contratos `v0.1.0-tracer.21` y
 
 Requeridas (el arranque falla sin ellas): `REDIS_URL`, `JWKS_URL`,
 `IDENTIDAD_BASE_URL`. Opcionales: `JWT_AUDIENCE`, `HTTP_ADDR`, `SERVICE_NAME`,
-`OTEL_EXPORTER_URL` y los parámetros de latido, que son configuración y no
-constantes del contrato:
+`OTEL_EXPORTER_URL`, `HTTPS_ENABLED` y los parámetros de latido, que son
+configuración y no constantes del contrato:
 
 | Variable | Default |
 | --- | --- |
@@ -70,6 +77,15 @@ constantes del contrato:
 | `REALTIME_LIVENESS_TIMEOUT` | `7s` |
 | `REALTIME_REPLAY_WINDOW` | `2m` |
 | `REALTIME_BUS_FRESHNESS` | `15s` |
+
+- `HTTPS_ENABLED` (lo lee `pf-pkg-platform-go/server`): con `true` el proceso sirve
+  HTTPS con certificado autofirmado en memoria (TLS 1.2 mínimo); vacío o `false`,
+  HTTP. Cualquier otro valor hace fallar el arranque (DEC-186). El ALB termina TLS
+  y vuelve a cifrar hacia la tarea; sus health checks no validan el certificado.
+- `REDIS_URL`: `redis://host:puerto/db`, o `rediss://...` si ElastiCache lleva TLS.
+- `IDENTIDAD_BASE_URL`: la llamada a `identidad` va por el listener interno `:9443`
+  del ALB, con la URL en `https://` (DEC-186). Es la única llamada saliente a otro
+  servicio.
 
 `cmd/api` solo lee `HTTP_ADDR`, `SERVICE_NAME` y `OTEL_EXPORTER_URL`.
 
@@ -86,7 +102,7 @@ go build ./...
 go vet ./...
 go test ./...
 go build ./cmd/api ./cmd/realtime
-go run github.com/AI27-Tech/pf-pkg-platform-go/tools/arch-test@v0.1.7 .
+go run github.com/AI27-Tech/pf-pkg-platform-go/tools/arch-test@v0.1.19 .
 ```
 
 El CI (`.github/workflows/ci.yml`) corre `build`, `vet`, `test`, el build de
