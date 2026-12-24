@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 2026-12-23 12:00 — README al estado real de `pf-rt-d`
+
+**Para quién:** quien se incorpora al repo o despliega `realtime`. El README decía «scaffold inicial» sin handler, con pin de contrato y arch-test viejos, sin listar la configuración y sin HTTPS ni plazo de escritura del SSE.
+
+**Cambios:**
+- `README.md`: Estado (handler SSE montado, `Workers()` aún vacío, pins `tracer.21` y platform-go `v0.1.19`), `adapters/http/stream`, qué monta `Routes`, plazo de escritura del SSE (`3 × max(timeout de liveness, latido)`), tabla de variables de entorno de `cmd/realtime` (con `HTTPS_ENABLED`, `REDIS_URL` con `rediss://` y `IDENTIDAD_BASE_URL` en `https://` por el listener interno `:9443`, DEC-186), `arch-test@v0.1.19` y resumen del CI.
+- `CHANGELOG.md`: esta entrada.
+
 ## 2026-12-22 16:00 — platform-go v0.1.19: HTTPS opcional (DEC-186) y arch-test v0.1.19
 
 **Para quién:** quien despliega `realtime` detrás del ALB. Con `HTTPS_ENABLED=true` el proceso sirve HTTPS con certificado autofirmado en memoria (TLS 1.2 mínimo); sin la variable sigue en HTTP. Un valor distinto de vacío, `true` o `false` hace fallar el arranque.
