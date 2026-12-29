@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 2026-12-29 13:35 — platform-go v0.1.20: emisor opcional `JWT_ISSUER` y rechazo del ID token
+
+**Para quién:** quien llama a `realtime` con un token de Cognito y quien lo despliega. Con `pf-pkg-platform-go` v0.1.20 el verificador rechaza siempre un token con `token_use` distinto de `access`, así que el ID token de Cognito ya no abre el stream (DEC-188 #2). Con `JWT_ISSUER` definida, además, solo pasa el token cuyo `iss` es ese valor. Sin la variable el servicio arranca igual, acepta cualquier emisor y lo avisa una vez en el log, porque `argos-dev` todavía no la tiene. Un token sin `token_use` (Keycloak en local) sigue pasando (E4-T12).
+
+**Cambios:**
+- `go.mod`/`go.sum`: `pf-pkg-platform-go` v0.1.19 → v0.1.20. Ningún otro módulo `AI27-Tech` cambió. `golang-jwt/jwt/v5` pasa de indirecta a directa (misma versión, v5.3.1) porque la usa la prueba.
+- `cmd/realtime/main.go`: `nuevoVerificador` lee `JWT_ISSUER` y, si tiene valor, pasa `auth.ConEmisor`. No usa `auth.ConTokenUseAccess`, que rechazaría los tokens de Keycloak.
+- `cmd/realtime/main_test.go`: tokens RS256 firmados contra un JWKS de prueba. Con `JWT_ISSUER`: acepta el `iss` correcto, rechaza otro `iss` y rechaza el ID token. Sin la variable: acepta cualquier `iss`, rechaza el ID token y deja el aviso en el log.
+- `README.md`: pin v0.1.20 y la variable `JWT_ISSUER` en la configuración.
+
+**Verificación:** `gofmt`, `go build ./...`, `go vet ./...`, `go test ./...` y `arch-test@v0.1.19` (el del CI) en verde. Mutación: sin `ConEmisor`, falla el caso «con emisor: otro iss».
+
 ## 2026-12-23 12:00 — README al estado real de `pf-rt-d`
 
 **Para quién:** quien se incorpora al repo o despliega `realtime`. El README decía «scaffold inicial» sin handler, con pin de contrato y arch-test viejos, sin listar la configuración y sin HTTPS ni plazo de escritura del SSE.

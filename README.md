@@ -25,7 +25,7 @@ versionado de tipos de `mensajeria`, emergencia) espera una ola contractual
 futura.
 
 Versiones fijadas en `go.mod`: contratos `v0.1.0-tracer.21` y
-`pf-pkg-platform-go` `v0.1.19`. La superficie SSE usada es la de `tracer.9`.
+`pf-pkg-platform-go` `v0.1.20`. La superficie SSE usada es la de `tracer.9`.
 
 **Plazo de escritura del SSE.** `server.New` fija un `WriteTimeout` de 30 s por
 petición, que cortaba todo stream aunque hubiera latidos (DEC-186 #4). Por eso el
@@ -67,7 +67,7 @@ responde 502 `roto` al abrir. Ver `adapters/http/stream/stream.go` y `sumidero.g
 ## Configuración (`cmd/realtime`)
 
 Requeridas (el arranque falla sin ellas): `REDIS_URL`, `JWKS_URL`,
-`IDENTIDAD_BASE_URL`. Opcionales: `JWT_AUDIENCE`, `HTTP_ADDR`, `SERVICE_NAME`,
+`IDENTIDAD_BASE_URL`. Opcionales: `JWT_AUDIENCE`, `JWT_ISSUER`, `HTTP_ADDR`, `SERVICE_NAME`,
 `OTEL_EXPORTER_URL`, `HTTPS_ENABLED` y los parámetros de latido, que son
 configuración y no constantes del contrato:
 
@@ -82,6 +82,13 @@ configuración y no constantes del contrato:
   HTTPS con certificado autofirmado en memoria (TLS 1.2 mínimo); vacío o `false`,
   HTTP. Cualquier otro valor hace fallar el arranque (DEC-186). El ALB termina TLS
   y vuelve a cifrar hacia la tarea; sus health checks no validan el certificado.
+- `JWT_ISSUER`: el `iss` que debe traer el token, con el mismo nombre que en `core`
+  y `mensajeria`. Con Keycloak es la URL del realm; con Cognito,
+  `https://cognito-idp.<región>.amazonaws.com/<pool>`. Sin ella el servicio arranca,
+  acepta cualquier emisor y lo avisa una vez en el log; será obligatoria cuando
+  infraestructura la agregue en `argos-dev` (E4-T12, DEC-188 #2). Con o sin ella, un
+  token con `token_use` distinto de `access` (el ID token de Cognito) se rechaza
+  (lo hace `pf-pkg-platform-go/auth` desde `v0.1.20`).
 - `REDIS_URL`: `redis://host:puerto/db`, o `rediss://...` si ElastiCache lleva TLS.
 - `IDENTIDAD_BASE_URL`: la llamada a `identidad` va por el listener interno `:9443`
   del ALB, con la URL en `https://` (DEC-186). Es la única llamada saliente a otro
