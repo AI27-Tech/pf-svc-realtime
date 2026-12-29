@@ -35,6 +35,9 @@ import (
 const (
 	envIdentidadBase = "IDENTIDAD_BASE_URL"
 	envAudiencia     = "JWT_AUDIENCE"
+	// envEmisor es el `iss` esperado del token, con el mismo nombre que core y
+	// mensajeria. Opcional mientras argos-dev no la tenga (E4-T12, DEC-188 #2).
+	envEmisor = "JWT_ISSUER"
 
 	// Parámetros de liveness anunciados (ADR 28 §6). Los defaults son los
 	// valores de referencia del ADR (4 s / 7 s) más una ventana de replay y un
@@ -82,10 +85,10 @@ func run() error {
 	}
 	defer redisCli.Close()
 
-	// Verificador JWT local contra el JWKS del IdP on-premise. URL y audiencia
+	// Verificador JWT local contra el JWKS del IdP. URL, audiencia y emisor
 	// por configuración (realtime.md, cita obligatoria; ADR 32). La revocación
 	// efectiva NO es la del IdP, sino el consumo de sesion.revocada (ADR 26).
-	verificador := auth.NewVerifier(cfg.JWKSURL, os.Getenv(envAudiencia), 0)
+	verificador := nuevoVerificador(logger, cfg.JWKSURL)
 	verificador.IniciarRefrescoProactivo(ctx)
 
 	rev, err := revocacionhttp.NewRevocacionHTTP(os.Getenv(envIdentidadBase), nil)
@@ -136,6 +139,23 @@ func run() error {
 	// convergencia.
 	srv.MarkReady()
 	return srv.Start(ctx)
+}
+
+// nuevoVerificador arma el verificador JWT. Con JWT_ISSUER exige ese `iss`; sin
+// ella acepta cualquier emisor y lo avisa una vez en el log. El ID token
+// (`token_use` distinto de `access`) se rechaza siempre desde platform-go
+// v0.1.20 (DEC-188 #2). No se usa ConTokenUseAccess: Keycloak en local no emite
+// `token_use` y se rechazaría todo.
+// shortcut: JWT_ISSUER opcional porque argos-dev aún no la tiene; volverla
+// obligatoria (como en core) cuando infraestructura la agregue.
+func nuevoVerificador(logger *slog.Logger, jwksURL string) *auth.Verifier {
+	var opts []auth.Opcion
+	if iss := os.Getenv(envEmisor); iss != "" {
+		opts = append(opts, auth.ConEmisor(iss))
+	} else {
+		logger.Warn("JWT_ISSUER sin definir: no se valida el emisor del token", slog.String("variable", envEmisor))
+	}
+	return auth.NewVerifier(jwksURL, os.Getenv(envAudiencia), 0, opts...)
 }
 
 // liveness arma los parámetros anunciados de latido y ventana de replay desde
